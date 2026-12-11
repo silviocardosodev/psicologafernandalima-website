@@ -24,6 +24,8 @@ const nextConfig: NextConfig = {
     return [
       ...toHome.map((source) => ({ source, destination: "/", permanent: true })),
       ...toSection.map(([source, id]) => ({ source, destination: `/#${id}`, permanent: true })),
+      // Painel: "Contatos" virou "Lista de espera".
+      { source: "/admin/contatos", destination: "/admin/lista-de-espera", permanent: false },
     ];
   },
 };

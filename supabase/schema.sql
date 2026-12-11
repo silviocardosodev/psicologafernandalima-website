@@ -37,7 +37,7 @@ create index if not exists site_events_heat_idx on public.site_events (path, dev
 alter table public.site_events enable row level security;
 
 -- ---------------------------------------------------------------------------
--- Contatos ("Prefere que eu te chame?")
+-- Lista de espera (antes: "Prefere que eu te chame?")
 -- Só o necessário para a Fernanda retornar. Nunca motivo, sintoma ou queixa.
 -- ---------------------------------------------------------------------------
 create table if not exists public.leads (
@@ -56,6 +56,15 @@ create table if not exists public.leads (
 );
 
 create index if not exists leads_created_idx on public.leads (created_at desc);
+
+-- Lista de espera (dez/2026): a tabela leads passou a guardar a lista de espera.
+-- best_time fica só para os contatos antigos; os novos usam periods.
+-- status 'novo' = na fila, 'contatado' = já chamei, 'arquivado' = saiu da lista.
+alter table public.leads add column if not exists email    text check (email is null or (char_length(email) <= 120 and email like '%_@_%'));
+alter table public.leads add column if not exists periods  text[] not null default '{}' check (periods <@ array['Manhã', 'Tarde', 'Noite']::text[]);
+alter table public.leads add column if not exists location text check (location in ('Brasil', 'Exterior'));
+
+create index if not exists leads_queue_idx on public.leads (created_at) where status = 'novo';
 
 alter table public.leads enable row level security;
 

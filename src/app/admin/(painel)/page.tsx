@@ -28,7 +28,7 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
     { key: "sobre", label: "Chegou em “Sobre mim”", count: f.sobre },
     { key: "como", label: "Chegou em “Como funciona”", count: f.como_funciona },
     { key: "agendar", label: "Chegou em “Agendar”", count: f.agendar },
-    { key: "contato", label: "Chamou no WhatsApp ou deixou contato", count: f.contato },
+    { key: "contato", label: "Chamou no WhatsApp ou entrou na lista de espera", count: f.contato },
   ];
   const funnelTop = Math.max(f.visitou, 1);
 
@@ -46,15 +46,15 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
           hint={`${pct(stats.whatsappVisits, stats.visits)} das visitas`}
         />
         <Stat
-          label="Contatos recebidos"
+          label="Entraram na lista de espera"
           value={stats.leads}
           hint={
             stats.leadsNew > 0 ? (
-              <Link href="/admin/contatos" className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
-                {stats.leadsNew} esperando retorno <ArrowRight aria-hidden className="size-3.5" />
+              <Link href="/admin/lista-de-espera" className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+                {stats.leadsNew} na fila agora <ArrowRight aria-hidden className="size-3.5" />
               </Link>
             ) : (
-              "Nenhum esperando retorno"
+              "Ninguém na fila agora"
             )
           }
         />

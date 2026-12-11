@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 
-import { CONSENT_VERSION, LEAD_PERIODS, validateLead, type LeadInput } from "@/lib/leads";
+import { CONSENT_VERSION, validateLead, type LeadInput } from "@/lib/leads";
 import { clientKey, rateLimited } from "@/lib/rateLimit";
 import { adminDemo } from "@/lib/supabase/env";
 import { getServiceClient } from "@/lib/supabase/service";
 
 const clip = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
 
-/** Stores a "call me back" request. Only name, WhatsApp, best period and the consent record. */
+/** Stores a waitlist entry: name, WhatsApp, optional e-mail, possible periods, Brazil/abroad and the consent record. */
 export async function POST(request: Request) {
   let input: Partial<LeadInput>;
   try {
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, message: "Muitas tentativas. Tente de novo em alguns minutos." }, { status: 429 });
   }
 
-  const { errors, name, whatsapp } = validateLead(input);
+  const { errors, name, whatsapp, email, location, periods } = validateLead(input);
   if (Object.keys(errors).length || !whatsapp) {
     return NextResponse.json({ ok: false, errors }, { status: 422 });
   }
@@ -35,13 +35,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, message: "O formulário está indisponível agora. Fale pelo WhatsApp." }, { status: 503 });
   }
 
-  const period = LEAD_PERIODS.includes(input.period as (typeof LEAD_PERIODS)[number]) ? input.period : null;
   const path = typeof input.path === "string" && input.path.startsWith("/") ? input.path.slice(0, 200) : null;
 
   const { error } = await db.from("leads").insert({
     name,
     whatsapp,
-    best_time: period,
+    email,
+    periods,
+    location,
     consent_at: new Date().toISOString(),
     consent_version: CONSENT_VERSION,
     source_path: path,
