@@ -4,7 +4,7 @@ O painel mostra, para a Fernanda:
 
 - **Visão geral:** visitas por dia, de onde as pessoas vieram, páginas mais vistas, o que mais clicam, aparelho e o caminho até o contato (abriu a página → Sobre mim → Como funciona → Agendar → WhatsApp ou formulário).
 - **Mapa de calor:** a página de verdade, no tamanho de celular, tablet ou computador, com as manchas dos cliques por cima.
-- **Contatos:** quem preencheu “Prefere que eu te chame?”. Dá para chamar no WhatsApp com uma mensagem pronta, marcar como chamado, arquivar, apagar e exportar em CSV.
+- **Lista de espera:** quem preencheu “Agenda cheia? Entre na lista de espera” (no bloco Agendar, abaixo do botão do WhatsApp). Mostra a posição de cada pessoa na fila (ordem de chegada), os períodos em que ela pode, se mora no Brasil ou fora e o e-mail, se deixou. Dá para filtrar por período e local (“abriu um horário de manhã: quem pode?”), avisar da vaga no WhatsApp com mensagem pronta, marcar como chamada, tirar da lista, apagar e exportar em CSV.
 
 Endereço: `https://www.psicologafernandalima.com.br/admin`. Só entra quem tem login **e** está na lista `ADMIN_EMAILS`.
 
@@ -16,13 +16,13 @@ Endereço: `https://www.psicologafernandalima.com.br/admin`. Só entra quem tem 
 | Tipo de aparelho, origem (Instagram, Google, UTM) | Sim |
 | Cookies, IP, impressão digital do navegador | **Nunca** |
 | Cartões de “Parece que fala de você?”, assistente de mensagem | **Nunca** (área `data-private`, nem é contada) |
-| Formulário de contato | Nome, WhatsApp, período (opcional), data do consentimento |
+| Lista de espera | Nome, WhatsApp, e-mail (opcional), períodos possíveis (opcional), Brasil ou exterior, data do consentimento |
 | Motivo da procura, sintomas | **Nunca** (o formulário não pergunta) |
 
 - O código de sessão é aleatório, vive só na aba (`sessionStorage`) e some quando ela fecha.
 - Quem usa “Não rastrear” ou Controle Global de Privacidade não é contado.
 - O painel e a prévia do mapa de calor não contam como visita.
-- Retenção: eventos por 13 meses; contatos arquivados são apagados 6 meses depois (ver “Limpeza automática”).
+- Retenção: eventos por 13 meses; quem sai da lista de espera é apagado 6 meses depois (ver “Limpeza automática”).
 - A página `/privacidade` explica tudo isso ao visitante e tem um link para pedir a exclusão pelo WhatsApp.
 
 ## Configurar (uns 15 minutos)
@@ -36,6 +36,8 @@ Endereço: `https://www.psicologafernandalima.com.br/admin`. Só entra quem tem 
 
 1. Abra **SQL Editor → New query**.
 2. Cole todo o conteúdo de [`supabase/schema.sql`](../supabase/schema.sql) e clique em **Run**. Pode rodar de novo sem problema.
+
+**Já tinha o banco antes da lista de espera (dez/2026)?** Rode o `schema.sql` de novo: ele só acrescenta as colunas `email`, `periods` e `location` em `leads`. Os contatos antigos continuam lá e aparecem na lista de espera.
 
 O RLS fica ligado e sem políticas: a chave pública não lê nem grava nada. Só o servidor do site acessa, com a chave `service_role`.
 

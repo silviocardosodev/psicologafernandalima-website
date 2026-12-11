@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Flame, LayoutDashboard, Users } from "lucide-react";
+import { Flame, LayoutDashboard, ListOrdered } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 const items = [
   { href: "/admin", label: "Visão geral", icon: LayoutDashboard },
   { href: "/admin/mapa-de-calor", label: "Mapa de calor", icon: Flame },
-  { href: "/admin/contatos", label: "Contatos", icon: Users },
+  { href: "/admin/lista-de-espera", label: "Lista de espera", icon: ListOrdered },
 ];
 
 export function AdminNav({ newLeads }: { newLeads: number }) {
@@ -31,10 +31,10 @@ export function AdminNav({ newLeads }: { newLeads: number }) {
               >
                 <Icon aria-hidden className="size-4" />
                 {label}
-                {href === "/admin/contatos" && newLeads > 0 && (
+                {href === "/admin/lista-de-espera" && newLeads > 0 && (
                   <span className="ml-auto rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-white">
                     {newLeads}
-                    <span className="sr-only"> novos</span>
+                    <span className="sr-only"> na fila</span>
                   </span>
                 )}
               </Link>

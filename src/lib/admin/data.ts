@@ -29,7 +29,11 @@ export type Lead = {
   created_at: string;
   name: string;
   whatsapp: string;
+  /** Old "call me back" entries only; waitlist entries use periods. */
   best_time: string | null;
+  email: string | null;
+  periods: string[] | null;
+  location: "Brasil" | "Exterior" | null;
   source_path: string | null;
   utm_source: string | null;
   utm_campaign: string | null;
@@ -227,22 +231,28 @@ function demoHeatmap(path: string, device: HeatDevice) {
   return { points, targets };
 }
 
-const demoLeads: Lead[] = [
-  ["Ana", "5511987654321", "Noite", "/", "instagram", "novo", 0.2],
-  ["Juliana", "5511912345678", "Manhã", "/mente-acelerada", null, "novo", 1.4],
-  ["Camila", "5521998765432", null, "/", "google", "novo", 2.8],
-  ["Beatriz", "351912345678", "Tarde", "/ansiedade", null, "contatado", 5],
-  ["Mariana", "5511955554444", "Flexível", "/", "instagram", "arquivado", 12],
-].map(([name, whatsapp, best, path, utm, status, daysAgo], i) => ({
+const demoLeads: Lead[] = (
+  [
+    ["Ana", "5511987654321", ["Noite"], "Brasil", "ana@exemplo.com", "/", "instagram", "novo", 0.2],
+    ["Juliana", "5511912345678", ["Manhã", "Tarde"], "Brasil", null, "/mente-acelerada", null, "novo", 1.4],
+    ["Camila", "5521998765432", [], "Brasil", null, "/", "google", "novo", 2.8],
+    ["Luísa", "14155550123", ["Manhã"], "Exterior", "luisa@exemplo.com", "/ansiedade", null, "novo", 4],
+    ["Beatriz", "351912345678", ["Tarde"], "Exterior", null, "/ansiedade", null, "contatado", 5],
+    ["Mariana", "5511955554444", ["Manhã", "Tarde", "Noite"], "Brasil", null, "/", "instagram", "arquivado", 12],
+  ] as const
+).map(([name, whatsapp, periods, location, email, path, utm, status, daysAgo], i) => ({
   id: `demo-${i}`,
-  created_at: new Date(Date.now() - (daysAgo as number) * 86_400_000).toISOString(),
-  name: name as string,
-  whatsapp: whatsapp as string,
-  best_time: best as string | null,
-  source_path: path as string,
-  utm_source: utm as string | null,
+  created_at: new Date(Date.now() - daysAgo * 86_400_000).toISOString(),
+  name,
+  whatsapp,
+  best_time: null,
+  email: email as string | null,
+  periods: [...periods],
+  location: location as Lead["location"],
+  source_path: path,
+  utm_source: utm,
   utm_campaign: null,
-  consent_at: new Date(Date.now() - (daysAgo as number) * 86_400_000).toISOString(),
-  consent_version: "2026-11",
-  status: status as LeadStatus,
+  consent_at: new Date(Date.now() - daysAgo * 86_400_000).toISOString(),
+  consent_version: "2026-12",
+  status,
 }));

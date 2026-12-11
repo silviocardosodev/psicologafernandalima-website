@@ -9,11 +9,11 @@ import { site, whatsappLink } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Privacidade",
-  description: "Como o site da psicóloga Fernanda Lima trata seus dados: sem cookies, contagem anônima de visitas e contato só com a sua autorização.",
+  description: "Como o site da psicóloga Fernanda Lima trata seus dados: sem cookies, contagem anônima de visitas e lista de espera só com a sua autorização.",
   alternates: { canonical: "/privacidade" },
 };
 
-const deleteMessage = "Olá Fernanda! Quero que você apague o contato que deixei no seu site.";
+const deleteMessage = "Olá Fernanda! Quero que você apague os dados que deixei na lista de espera do seu site.";
 
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -64,16 +64,16 @@ export default function PrivacyPage() {
               </p>
             </Block>
 
-            <Block title="Quando você pede que eu te chame">
+            <Block title="Quando você entra na lista de espera">
               <p>
-                No formulário “Prefere que eu te chame?”, você informa seu nome, seu WhatsApp e, se quiser, o melhor
-                período. Só peço isso, e nunca o motivo da procura. Guardo também a data em que você deu esta
-                autorização:
+                No formulário da lista de espera, você informa seu nome, seu WhatsApp, se mora no Brasil ou fora e, se
+                quiser, seu e-mail e os períodos em que poderia fazer as sessões. Só peço isso, e nunca o motivo da
+                procura. Guardo também a data em que você deu esta autorização:
               </p>
               <blockquote className="rounded-2xl bg-tint-lilac px-5 py-4 text-ink">“{CONSENT_TEXT}”</blockquote>
               <p>
-                Seu contato é usado só para eu te responder. Não vai para listas, propagandas ou outras pessoas. Depois
-                do retorno, ele é arquivado e apagado em até 6 meses.
+                Esses dados são usados só para eu te avisar quando abrir um horário. Não vão para propagandas nem para
+                outras pessoas. Quando você sai da lista, eles são apagados em até 6 meses.
               </p>
             </Block>
 
@@ -98,7 +98,7 @@ export default function PrivacyPage() {
 
             <Block title="Onde os dados ficam">
               <p>
-                O site é hospedado na Vercel, e a contagem de visitas e os contatos ficam num banco de dados Supabase,
+                O site é hospedado na Vercel, e a contagem de visitas e a lista de espera ficam num banco de dados Supabase,
                 com acesso restrito à Fernanda. Esses serviços processam os dados só para manter o site funcionando.
               </p>
             </Block>

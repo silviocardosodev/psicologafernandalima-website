@@ -3,22 +3,40 @@
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
-import { Check, ChevronDown, Loader2, PhoneCall } from "lucide-react";
+import { Check, ChevronDown, Loader2, ListPlus } from "lucide-react";
 
 import { Button } from "@/components/ui/Button";
-import { CONSENT_TEXT, LEAD_PERIODS, validateLead, type LeadPeriod } from "@/lib/leads";
+import {
+  CONSENT_TEXT,
+  LEAD_LOCATIONS,
+  LEAD_PERIODS,
+  validateLead,
+  type LeadField,
+  type LeadLocation,
+  type LeadPeriod,
+} from "@/lib/leads";
 import { trackConversion } from "@/lib/tracker";
 import { cn } from "@/lib/utils";
 
-type Errors = Partial<Record<"name" | "whatsapp" | "consent", string>>;
+type Errors = Partial<Record<LeadField, string>>;
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
 const inputClass =
   "mt-1.5 h-12 w-full rounded-2xl border border-line-control bg-white px-4 text-[16px] text-ink transition-[border-color,box-shadow] duration-150 placeholder:text-ink-muted hover:border-line-hover focus:border-primary focus:shadow-focus focus:outline-none aria-[invalid=true]:border-danger";
 
+const chipClass = (on: boolean, invalid = false) =>
+  cn(
+    "inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors duration-150 peer-focus-visible:shadow-focus",
+    on
+      ? "border-primary bg-primary text-white"
+      : invalid
+        ? "border-danger bg-white text-ink-soft hover:bg-tint-mist"
+        : "border-line-control bg-white text-ink-soft hover:border-line-hover hover:bg-tint-mist",
+  );
+
 /**
- * "Prefere que eu te chame?": a short call-back form (name, WhatsApp, best period).
+ * Waitlist: name, WhatsApp, optional e-mail, possible periods and Brazil/abroad.
  * Asks nothing about why — no reasons, no symptoms — and records explicit consent.
  */
 export function LeadCapture() {
@@ -28,24 +46,32 @@ export function LeadCapture() {
   const openedAt = useRef(0);
   const nameRef = useRef<HTMLInputElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const locationRef = useRef<HTMLInputElement>(null);
   const consentRef = useRef<HTMLInputElement>(null);
 
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
-  const [period, setPeriod] = useState<LeadPeriod | "">("");
+  const [email, setEmail] = useState("");
+  const [periods, setPeriods] = useState<LeadPeriod[]>([]);
+  const [place, setPlace] = useState<LeadLocation | "">("");
   const [consent, setConsent] = useState(false);
   const [website, setWebsite] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [serverMessage, setServerMessage] = useState("");
 
+  const clear = (field: keyof Errors) => setErrors((e) => (e[field] ? { ...e, [field]: undefined } : e));
+
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    const { errors: found } = validateLead({ name, whatsapp, consent });
+    const { errors: found } = validateLead({ name, whatsapp, email, location: place, consent });
     setErrors(found);
     if (found.name) return nameRef.current?.focus();
     if (found.whatsapp) return phoneRef.current?.focus();
+    if (found.email) return emailRef.current?.focus();
+    if (found.location) return locationRef.current?.focus();
     if (found.consent) return consentRef.current?.focus();
 
     setStatus("sending");
@@ -58,7 +84,9 @@ export function LeadCapture() {
         body: JSON.stringify({
           name,
           whatsapp,
-          period,
+          email,
+          periods,
+          location: place,
           consent,
           website,
           elapsed: Date.now() - openedAt.current,
@@ -101,7 +129,7 @@ export function LeadCapture() {
         }}
         className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-[15px] font-medium text-primary underline-offset-4 transition-colors hover:bg-white/70 hover:text-primary-hover hover:underline focus-visible:shadow-focus"
       >
-        Prefere que eu te chame?
+        Agenda cheia? Entre na lista de espera
         <m.span aria-hidden animate={{ rotate: open ? 180 : 0 }} className="grid place-items-center">
           <ChevronDown className="size-4" />
         </m.span>
@@ -124,17 +152,15 @@ export function LeadCapture() {
                     <span className="grid size-12 place-items-center rounded-full bg-primary-100 text-primary">
                       <Check aria-hidden className="size-6" strokeWidth={2.5} />
                     </span>
-                    <p className="mt-4 text-xl font-semibold tracking-[-0.015em] text-ink">Recebi seu contato</p>
+                    <p className="mt-4 text-xl font-semibold tracking-[-0.015em] text-ink">Você está na lista de espera</p>
                     <p className="mt-1.5 max-w-sm text-[15px] leading-relaxed text-balance text-ink-soft">
-                      Vou te chamar no WhatsApp{period && period !== "Flexível" ? `, no período da ${period.toLowerCase()}` : ""}. Até
-                      já!
+                      Assim que abrir um horário que combine com você, te aviso pelo WhatsApp. Até breve!
                     </p>
                   </div>
                 ) : (
                   <form noValidate onSubmit={submit}>
                     <p className="text-[15px] leading-relaxed text-ink-soft">
-                      Deixe seu nome e WhatsApp e eu te chamo para combinarmos a primeira conversa. Não precisa contar
-                      nada agora.
+                      Quando abrir um horário, aviso por ordem de chegada. Não precisa contar nada sobre você agora.
                     </p>
 
                     <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -149,7 +175,10 @@ export function LeadCapture() {
                           autoComplete="given-name"
                           maxLength={60}
                           value={name}
-                          onChange={(e) => setName(e.target.value)}
+                          onChange={(e) => {
+                            setName(e.target.value);
+                            clear("name");
+                          }}
                           aria-invalid={Boolean(errors.name)}
                           aria-describedby={errors.name ? `${uid}-name-erro` : undefined}
                           className={inputClass}
@@ -170,7 +199,10 @@ export function LeadCapture() {
                           placeholder="(11) 91234-5678"
                           maxLength={22}
                           value={whatsapp}
-                          onChange={(e) => setWhatsapp(e.target.value)}
+                          onChange={(e) => {
+                            setWhatsapp(e.target.value);
+                            clear("whatsapp");
+                          }}
                           aria-invalid={Boolean(errors.whatsapp)}
                           aria-describedby={errors.whatsapp ? `${uid}-whatsapp-erro` : undefined}
                           className={inputClass}
@@ -179,33 +211,85 @@ export function LeadCapture() {
                       </div>
                     </div>
 
-                    <fieldset className="mt-5">
-                      <legend className="text-sm font-medium text-ink">
-                        Melhor período para eu te chamar <span className="font-normal text-ink-muted">(opcional)</span>
-                      </legend>
+                    <div className="mt-4">
+                      <label htmlFor={`${uid}-email`} className="text-sm font-medium text-ink">
+                        E-mail <span className="font-normal text-ink-muted">(opcional)</span>
+                      </label>
+                      <input
+                        ref={emailRef}
+                        id={`${uid}-email`}
+                        name="email"
+                        type="email"
+                        inputMode="email"
+                        autoComplete="email"
+                        maxLength={120}
+                        value={email}
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          clear("email");
+                        }}
+                        aria-invalid={Boolean(errors.email)}
+                        aria-describedby={errors.email ? `${uid}-email-erro` : undefined}
+                        className={inputClass}
+                      />
+                      {err("email")}
+                    </div>
+
+                    <fieldset
+                      className="mt-5"
+                      aria-invalid={Boolean(errors.location)}
+                      aria-describedby={errors.location ? `${uid}-location-erro` : undefined}
+                    >
+                      <legend className="text-sm font-medium text-ink">Onde você mora?</legend>
                       <div className="mt-2 flex flex-wrap gap-2">
-                        {LEAD_PERIODS.map((p) => (
-                          <label key={p} className="relative">
+                        {LEAD_LOCATIONS.map((l, i) => (
+                          <label key={l} className="relative">
                             <input
+                              ref={i === 0 ? locationRef : undefined}
                               type="radio"
-                              name={`${uid}-periodo`}
-                              value={p}
-                              checked={period === p}
-                              onChange={() => setPeriod(p)}
+                              name={`${uid}-local`}
+                              value={l}
+                              checked={place === l}
+                              onChange={() => {
+                                setPlace(l);
+                                clear("location");
+                              }}
                               className="peer sr-only"
                             />
-                            <span
-                              className={cn(
-                                "inline-flex h-10 cursor-pointer items-center rounded-full border px-4 text-sm font-medium transition-colors duration-150 peer-focus-visible:shadow-focus",
-                                period === p
-                                  ? "border-primary bg-primary text-white"
-                                  : "border-line-control bg-white text-ink-soft hover:border-line-hover hover:bg-tint-mist",
-                              )}
-                            >
-                              {p}
+                            <span className={chipClass(place === l, Boolean(errors.location))}>
+                              {l === "Brasil" ? "No Brasil" : "Fora do Brasil"}
                             </span>
                           </label>
                         ))}
+                      </div>
+                      {err("location")}
+                    </fieldset>
+
+                    <fieldset className="mt-5">
+                      <legend className="text-sm font-medium text-ink">
+                        Em que períodos você poderia?{" "}
+                        <span className="font-normal text-ink-muted">(opcional, marque quantos quiser)</span>
+                      </legend>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {LEAD_PERIODS.map((p) => {
+                          const on = periods.includes(p);
+                          return (
+                            <label key={p} className="relative">
+                              <input
+                                type="checkbox"
+                                name={`${uid}-periodos`}
+                                value={p}
+                                checked={on}
+                                onChange={() => setPeriods((prev) => (on ? prev.filter((x) => x !== p) : [...prev, p]))}
+                                className="peer sr-only"
+                              />
+                              <span className={chipClass(on)}>
+                                {on && <Check aria-hidden className="size-3.5" strokeWidth={2.75} />}
+                                {p}
+                              </span>
+                            </label>
+                          );
+                        })}
                       </div>
                     </fieldset>
 
@@ -223,13 +307,16 @@ export function LeadCapture() {
                           ref={consentRef}
                           type="checkbox"
                           checked={consent}
-                          onChange={(e) => setConsent(e.target.checked)}
+                          onChange={(e) => {
+                            setConsent(e.target.checked);
+                            clear("consent");
+                          }}
                           aria-invalid={Boolean(errors.consent)}
                           aria-describedby={errors.consent ? `${uid}-consent-erro` : undefined}
                           className="mt-0.5 size-5 shrink-0 cursor-pointer rounded accent-primary"
                         />
                         <span>
-                          {CONSENT_TEXT} Posso pedir para apagar quando quiser.{" "}
+                          {CONSENT_TEXT} Posso pedir para sair da lista quando quiser.{" "}
                           <Link href="/privacidade" className="font-medium text-primary underline underline-offset-4">
                             Privacidade
                           </Link>
@@ -244,9 +331,9 @@ export function LeadCapture() {
                       </p>
                     )}
 
-                    <Button type="submit" variant="primary" data-track="enviar contato" disabled={status === "sending"} className="mt-6 w-full sm:w-auto">
-                      {status === "sending" ? <Loader2 aria-hidden className="size-4 animate-spin" /> : <PhoneCall aria-hidden className="size-4" />}
-                      {status === "sending" ? "Enviando…" : "Quero que você me chame"}
+                    <Button type="submit" variant="primary" data-track="entrar na lista de espera" disabled={status === "sending"} className="mt-6 w-full sm:w-auto">
+                      {status === "sending" ? <Loader2 aria-hidden className="size-4 animate-spin" /> : <ListPlus aria-hidden className="size-4" />}
+                      {status === "sending" ? "Enviando…" : "Entrar na lista de espera"}
                     </Button>
                   </form>
                 )}

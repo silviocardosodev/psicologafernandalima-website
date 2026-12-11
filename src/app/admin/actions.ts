@@ -44,7 +44,7 @@ export async function updateLeadStatus(formData: FormData) {
   const status = String(formData.get("status") ?? "") as LeadStatus;
   if (!id || !STATUSES.has(status)) return;
   await setLeadStatus(id, status);
-  revalidatePath("/admin/contatos");
+  revalidatePath("/admin/lista-de-espera");
   revalidatePath("/admin");
 }
 
@@ -53,6 +53,6 @@ export async function removeLead(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   if (!id) return;
   await deleteLead(id);
-  revalidatePath("/admin/contatos");
+  revalidatePath("/admin/lista-de-espera");
   revalidatePath("/admin");
 }

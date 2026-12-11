@@ -18,7 +18,7 @@ export default async function LoginPage() {
       <div className="w-full max-w-sm rounded-3xl bg-white p-7 shadow-[0_20px_50px_rgb(79_70_229/12%)] sm:p-8">
         <BrandMark className="w-9" />
         <h1 className="mt-5 text-2xl font-[650] tracking-[-0.025em] text-ink">Painel do site</h1>
-        <p className="mt-1.5 text-[15px] text-ink-soft">Visitas, mapa de calor e contatos recebidos.</p>
+        <p className="mt-1.5 text-[15px] text-ink-soft">Visitas, mapa de calor e lista de espera.</p>
         {authConfigured ? (
           <LoginForm />
         ) : (
